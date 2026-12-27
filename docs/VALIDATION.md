@@ -112,3 +112,13 @@ Two fixes from round 5 (`: ` in a plain frontmatter value is invalid YAML; `[LAB
 - The 25 repositories of `docs/REAL_WORLD_VALIDATION.md` (fresh `--depth 1` clones, 1,798 skills): identical findings before and after. PyYAML rejects 0 of those 1,798 frontmatters and the scanner reports 0 `FRONTMATTER_UNSUPPORTED`, so the two agree.
 - Every positive and negative case in the two new regression tests was also checked against PyYAML: it agrees on all 11.
 - Not re-run this session: the other 8 round-5 repositories (session 9 reported no change there; its clones did not persist).
+
+## v0.4.0 release verification (2026-12-27)
+
+- PR #24, commit 8f9a8cc: all 18 hosted jobs passed (push [run 52067341965](https://github.com/ClarrieO5/skillpath-guard/actions/runs/52067341965), pull request [run 52067346295](https://github.com/ClarrieO5/skillpath-guard/actions/runs/52067346295)). One macOS job in the pull request run was first cancelled because GitHub had no free runner; it passed when rerun.
+- `main` and tag `v0.4.0` both resolve to `e77ae3fbe9f0ed0a00b14165fbf7637622ce5c6d`. The release is not marked as a pre-release.
+- Hosted `quality` passed on `main` ([run 52069188763](https://github.com/ClarrieO5/skillpath-guard/actions/runs/52069188763)) and on the tag ([run 52069211500](https://github.com/ClarrieO5/skillpath-guard/actions/runs/52069211500)). `release-check` passed against the published tag ([run 52069211299](https://github.com/ClarrieO5/skillpath-guard/actions/runs/52069211299)).
+- Clean clone of the tag: `npm run verify` passes on macOS (101 tests: 100 pass, 0 fail, 1 skipped because it needs a case-sensitive filesystem).
+- Published to npm by the maintainer (8 files, shasum `e19f64c9bfa28d6aacb2e19f7db1aea8970a5116`); `latest` is 0.4.0. The registry listed the version a few minutes after `npm publish` finished.
+- Empty directory, same computer: `npx --yes --prefer-online skillpath-guard@0.4.0 --version` printed `0.4.0`; scanning `examples/valid` exits 0 and `examples/broken` exits 1.
+- **Not done:** consumer repository run at `@v0.4.0`. Marketplace listing not done.
