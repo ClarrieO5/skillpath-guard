@@ -1,7 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 — prepared 2026-12-27; tag `v0.4.0` after approval, see RELEASE_NOTES_v0.4.0.md
 
+- **Behaviour change:** a link that leaves the skill folder but whose target exists in the scanned repository is a `SHARED_REFERENCE` warning by default (was a `PATH_ESCAPE` error). `--no-allow-shared` (Action: `allow-shared: 'false'`) restores the error. `--allow-shared` is still accepted.
+- **Behaviour change:** a missing bare path in the text (`Run scripts/x.py`) is a `MISSING_REFERENCE` warning (was an error). A missing linked file is still an error.
+- Measured on the 25 repositories in `docs/REAL_WORLD_VALIDATION.md` (1,797 skills): 406 errors and 0 warnings become 56 errors and 350 warnings; repositories that fail go from 17 to 8. No finding is lost. Trade-off: 6 of the 56 bare paths are real breaks that now only warn; `--strict` fails on them.
+- Baselines from 0.3.3 keep passing without `--strict`; with `--strict`, regenerate them.
+- Internal planning notes and drafts for other projects are no longer kept in this repository.
 - Frontmatter: an unquoted single-line value that contains `: ` (colon + space) or ends with `:` is reported as `FRONTMATTER_UNSUPPORTED` (invalid YAML; PyYAML, js-yaml and yaml reject the whole frontmatter). Found in LambdaTest/agent-skills `kanecli-skill`. A repository with such a value will newly fail. Corpus check (session 9): 2,193 SKILL.md files in 35 repositories; the rule fires on exactly the 1 file PyYAML rejects, 0 elsewhere. Rechecked in session 10 on fresh clones of the 25 repositories in `docs/REAL_WORLD_VALIDATION.md` (1,798 skills): 0 findings change, and PyYAML rejects 0 of those frontmatters.
 - References: `[LABEL]: some prose` is no longer read as a link reference definition (CommonMark allows only an optional title after the destination). Removes 1 false `MISSING_REFERENCE` in deanpeters/Product-Manager-Skills; no other corpus change.
 

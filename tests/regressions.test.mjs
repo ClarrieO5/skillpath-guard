@@ -207,28 +207,38 @@ test('AMBIGUOUS_CWD is opt-in: the Agent Skills spec recommends skill-relative p
   const {root}=fixture(t,'See [the reference guide](references/REFERENCE.md) for details.\nRead `references/REFERENCE.md` before proceeding.',{'references/REFERENCE.md':'ok'});
   const r=scan(root);
   assert.equal(r.summary.warning,0,JSON.stringify(r.findings));
-  assert.deepEqual(r.options,{cwdHints:false,allowShared:false});
+  assert.deepEqual(r.options,{cwdHints:false,allowShared:true});
   assert.equal(scan(root,{cwdHints:true}).findings.filter(f=>f.rule==='AMBIGUOUS_CWD').length,1);
 });
-test('--allow-shared downgrades only escaping links whose target exists inside the scan root',t=>{
+test('shared links are warnings by default, only when the target exists inside the scan root; --no-allow-shared makes them errors',t=>{
   const {root}=fixture(t,'Shared: [s](../shared/style.md)\nGone: [g](../shared/gone.md)\nOutside: [o](../../outside.md)\nLocal: [l](references/absent.md)');
   fs.mkdirSync(path.join(root,'shared'));fs.writeFileSync(path.join(root,'shared','style.md'),'x');
   fs.writeFileSync(path.join(path.dirname(root),'outside.md'),'x');t.after(()=>fs.rmSync(path.join(path.dirname(root),'outside.md'),{force:true}));
   const pick=r=>r.findings.map(f=>`${f.line}:${f.rule}:${f.severity}`);
-  assert.deepEqual(pick(scan(root)),['5:PATH_ESCAPE:error','6:PATH_ESCAPE:error','7:PATH_ESCAPE:error','8:MISSING_REFERENCE:error']);
-  const shared=scan(root,{allowShared:true});
+  const plain=scan(root,{allowShared:false}).findings;
+  assert.deepEqual(pick({findings:plain}),['5:PATH_ESCAPE:error','6:PATH_ESCAPE:error','7:PATH_ESCAPE:error','8:MISSING_REFERENCE:error']);
+  const shared=scan(root);
   assert.deepEqual(pick(shared),['5:SHARED_REFERENCE:warning','6:PATH_ESCAPE:error','7:PATH_ESCAPE:error','8:MISSING_REFERENCE:error']);
   assert.match(shared.findings[0].message,/shared\/style\.md/);
-  const plain=scan(root).findings;
   assert.match(plain[0].message,/exists at shared\/style\.md.*--allow-shared/);
   assert.doesNotMatch(plain[1].message,/--allow-shared/);
 });
-test('--allow-shared does not accept a symlink that resolves outside the scan root',t=>{
+test('a shared link does not accept a symlink that resolves outside the scan root',t=>{
   if(process.platform==='win32')return t.skip('symlink creation needs privileges on Windows');
   const {root}=fixture(t,'[s](../link.md)');
   const outside=fs.mkdtempSync(path.join(os.tmpdir(),'guard-out-'));t.after(()=>fs.rmSync(outside,{recursive:true,force:true}));
   fs.writeFileSync(path.join(outside,'x.md'),'x');fs.symlinkSync(path.join(outside,'x.md'),path.join(root,'link.md'));
-  assert.deepEqual(scan(root,{allowShared:true}).findings.map(f=>f.rule),['PATH_ESCAPE']);
+  assert.deepEqual(scan(root).findings.map(f=>f.rule),['PATH_ESCAPE']);
+});
+// 25 public repositories (docs/REAL_WORLD_VALIDATION.md): about 50 of 56 missing bare paths were examples or files created later.
+test('a missing link is an error; a missing bare path is a warning, unless the same line links to it',t=>{
+  const {root}=fixture(t,'See [guide](references/gone.md).\nRun `scripts/check_vault.py`.\nRead references/gone.md: [guide](references/gone.md)\nRun `scripts/Tool.py`.',{'scripts/tool.py':'x'});
+  assert.deepEqual(scan(root).findings.map(f=>`${f.line}:${f.rule}:${f.severity}`),['5:MISSING_REFERENCE:error','6:MISSING_REFERENCE:warning','7:MISSING_REFERENCE:error','8:CASE_MISMATCH:error']);
+});
+test('a v0.3.3 baseline still passes: downgraded findings are new warnings, not new errors',t=>{
+  const {root}=fixture(t,'[s](../shared.md)\nRun `scripts/gone.py`.');fs.writeFileSync(path.join(root,'shared.md'),'x');
+  const old=scan(root,{allowShared:false});for(const f of old.findings)if(f.rule==='MISSING_REFERENCE'){f.severity='error';f.message='Referenced file does not exist: scripts/gone.py';}
+  assert.deepEqual(compareBaseline(scan(root),old).comparison.new.map(f=>f.severity),['warning','warning']);
 });
 test('ignore comments silence findings on their line only, and are counted',t=>{
   const {root}=fixture(t,[
@@ -253,7 +263,7 @@ test('Markdown report caps rows for GitHub job summaries',()=>{
 test('npm package ships the tool, not internal drafts or third-party patches',()=>{
   const pkg=JSON.parse(fs.readFileSync(new URL('../package.json',import.meta.url),'utf8'));
   assert.ok(pkg.files.includes('src/'));
-  assert.ok(!pkg.files.some(f=>f==='docs/'||f.startsWith('docs/drafts')||f.startsWith('docs/patches')),JSON.stringify(pkg.files));
+  assert.ok(!pkg.files.some(f=>f==='docs/'||f.startsWith('maintainer')),JSON.stringify(pkg.files));
   assert.equal(pkg.bin['skillpath-guard'],'src/cli.mjs');
 });
 test('annotation message keeps : and , readable while properties stay escaped',()=>{
@@ -340,9 +350,9 @@ test('action.yml shell: boolean inputs are case-insensitive and invalid values f
     assert.equal(run({}).status,1,'a missing reference fails by default');
     assert.equal(run({SPG_ALLOW_SHARED:'True'}).status,1);
     const bad=run({SPG_STRICT:'yes'});assert.equal(bad.status,2);assert.match(bad.stderr,/Input 'strict' must be 'true' or 'false', got 'yes'/);
-    // "True" must really enable the flag: with a shared (escaping, existing) link, allow-shared turns the error into a warning.
+    // "False" must really reach the CLI: a shared (escaping, existing) link passes by default and fails with allow-shared off.
     fs.writeFileSync(path.join(root,'shared.md'),'ok');fs.writeFileSync(path.join(dir,'SKILL.md'),'---\nname: demo\ndescription: d\n---\n[x](../shared.md)\n');
-    assert.equal(run({}).status,1);assert.equal(run({SPG_ALLOW_SHARED:'True'}).status,0);assert.equal(run({SPG_ALLOW_SHARED:'TRUE',SPG_STRICT:'true'}).status,1);
+    assert.equal(run({}).status,0);assert.equal(run({SPG_ALLOW_SHARED:'False'}).status,1);assert.equal(run({SPG_ALLOW_SHARED:'TRUE',SPG_STRICT:'true'}).status,1);
   }finally{fs.rmSync(root,{recursive:true,force:true});fs.rmSync(sh,{recursive:true,force:true});}
 });
 test('a quote is not closed by a later field; trailing comments after a quoted value are dropped',t=>{

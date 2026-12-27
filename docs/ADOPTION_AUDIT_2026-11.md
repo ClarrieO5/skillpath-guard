@@ -76,7 +76,7 @@ Missing before listing it is worthwhile: one run from a separate repository (sti
 ## Adoption plan (honest version)
 
 1. **Prove it once outside this repo.** Create a throwaway public repo with one skill and `uses: ClarrieO5/skillpath-guard@<next tag>`. Confirm a pass, then a failure with annotations and a job summary. Record the run URLs.
-2. **Lead with fixes, not the tool.** The useful thing this project has produced is real bugs found in other repositories (`docs/CONTRIBUTION_LEDGER.md`). Each fix stands on its own. Mention the tool only as "found with", and suggest CI only if a maintainer asks how to prevent a repeat.
+2. **Lead with fixes, not the tool.** The useful thing this project has produced is real bugs found in other repositories. Each fix stands on its own. Mention the tool only as "found with", and suggest CI only if a maintainer asks how to prevent a repeat.
 3. **Ask for feedback where it is welcome.** One post in the spec's own community (agentskills/agentskills discussions, if tool announcements are welcome there), asking specifically for false-positive reports. Do not post in several places at once.
 4. **Ask two people to try it from the README alone** and write down where they got stuck. Record it with their permission, including "didn't find it useful".
 5. **Measure only real use:** unique external repositories with the workflow line (GitHub code search), external issues and PRs, and npm downloads if published. Never count this repo, its CI, or your own test repos. Today: 0 external repositories (searched 2026-11-10).

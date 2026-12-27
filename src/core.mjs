@@ -164,7 +164,7 @@ function normalizeExclusions(exclude) {
 const IGNORE_LINE = /<!--\s*skillpath-guard-ignore\s*-->/;
 const IGNORE_NEXT = /^\s*<!--\s*skillpath-guard-ignore-next-line\s*-->\s*$/;
 
-export function scan(rootInput, {exclude=[], cwdHints=false, allowShared=false}={}) {
+export function scan(rootInput, {exclude=[], cwdHints=false, allowShared=true}={}) {
   const root = path.resolve(rootInput);
   if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) throw new Error(`Directory not found: ${root}`);
   const exclusions=normalizeExclusions(exclude);
@@ -261,7 +261,7 @@ export function scan(rootInput, {exclude=[], cwdHints=false, allowShared=false}=
           edge.status='absolute';
           pushFinding(findings,{rule:'ABSOLUTE_REFERENCE',severity:'error',file:relativeFile,line:lineNo+1,skill:skillName,target:reference,message:`Machine-specific absolute reference: ${reference}`});
         } else if (!insideDirectory(skillDir,candidate) && allowShared && isSharedInsideRoot(root,candidate)) {
-          // Opt-in: a repository installed as one bundle (plugin, monorepo) may share files between skills.
+          // Default: a repository installed as one bundle (plugin, monorepo) may share files between skills.
           edge.status='shared';
           pushFinding(findings,{rule:'SHARED_REFERENCE',severity:'warning',file:relativeFile,line:lineNo+1,skill:skillName,target:reference,message:`Reference leaves the skill folder but exists in this repository (${rel(root,candidate)}). It works only when the whole repository or bundle is installed; installing this skill on its own breaks it.`});
         } else if (!insideDirectory(skillDir,candidate)) {
@@ -279,7 +279,9 @@ export function scan(rootInput, {exclude=[], cwdHints=false, allowShared=false}=
             edge.status='other-skill';
           } else if (!fs.existsSync(candidate)) {
           edge.status=alternate?'case-mismatch':'missing';
-          pushFinding(findings,{rule:alternate?'CASE_MISMATCH':'MISSING_REFERENCE',severity:'error',file:relativeFile,line:lineNo+1,skill:skillName,target:reference,message:alternate?`Case mismatch for ${reference}; found ${rel(skillDir,alternate)}`:`Referenced file does not exist: ${reference}`});
+          // A link is meant to be opened, so a missing target is an error. A bare path is often an example or a file created later.
+          const mention=!alternate && token.source==='prose';
+          pushFinding(findings,{rule:alternate?'CASE_MISMATCH':'MISSING_REFERENCE',severity:mention?'warning':'error',file:relativeFile,line:lineNo+1,skill:skillName,target:reference,message:alternate?`Case mismatch for ${reference}; found ${rel(skillDir,alternate)}`:mention?`Path mentioned in the text does not exist: ${reference} (fine if it is an example or a file created later)`:`Referenced file does not exist: ${reference}`});
         } else {
           try {
             const realSkill = fs.realpathSync(skillDir);
@@ -310,7 +312,7 @@ export function scan(rootInput, {exclude=[], cwdHints=false, allowShared=false}=
   findings.length = 0; findings.push(...kept);
   findings.sort((a,b)=>a.file.localeCompare(b.file)||a.line-b.line||a.rule.localeCompare(b.rule));
   const counts={error:findings.filter(f=>f.severity==='error').length, warning:findings.filter(f=>f.severity==='warning').length};
-  return {tool:'skillpath-guard', version:'0.3.3', root, exclusions, options:{cwdHints, allowShared}, summary:{skills:skills.length, findings:findings.length, ...counts, suppressed}, skills, findings, limitations:['Heuristic resource detection may produce false positives or miss references in unusual Markdown.','Static analysis cannot prove how an individual AI agent will resolve a file at runtime.','Frontmatter reading covers common scalar fields; this is not a complete YAML implementation.']};
+  return {tool:'skillpath-guard', version:'0.4.0', root, exclusions, options:{cwdHints, allowShared}, summary:{skills:skills.length, findings:findings.length, ...counts, suppressed}, skills, findings, limitations:['Heuristic resource detection may produce false positives or miss references in unusual Markdown.','Static analysis cannot prove how an individual AI agent will resolve a file at runtime.','Frontmatter reading covers common scalar fields; this is not a complete YAML implementation.']};
 }
 
 // Message wording of these metadata rules improved in 0.3.3; their identity ignores the message so v0.3.2 baselines stay valid.

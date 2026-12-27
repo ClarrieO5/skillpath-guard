@@ -36,7 +36,7 @@ jobs:
         uses: ./
         with:
           path: examples
-          allow-shared: 'true'
+          allow-shared: 'false'
           exclude: |
             broken
       - name: Require the broken-skill run to fail

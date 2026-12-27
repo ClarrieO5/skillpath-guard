@@ -4,24 +4,24 @@
 
 SkillPath Guard is a small, dependency-free command-line tool and GitHub Action. It reads every `SKILL.md` in a folder, checks that the files each skill points to (`references/guide.md`, `scripts/run.py`, ...) really exist inside that skill, and checks the basic frontmatter rules (`name`, `description`). It works offline and sends no data anywhere.
 
-Latest release: [v0.3.3](https://github.com/ClarrieO5/skillpath-guard/releases/tag/v0.3.3) (pre-release, also on npm as `skillpath-guard`). Independent MIT-licensed project, not an official Anthropic or Agent Skills tool. Experimental: expect false positives (see "Limitations").
+Latest release: [v0.4.0](https://github.com/ClarrieO5/skillpath-guard/releases/tag/v0.4.0) (also on npm as `skillpath-guard`). Independent MIT-licensed project, not an official Anthropic or Agent Skills tool. Checked on 25 public repositories (1,797 skills): 56 errors, of which 4 read as false positives, plus 350 warnings to review ([details](docs/REAL_WORLD_VALIDATION.md)).
 
 ## Why you might want it
 
-A skill is a folder. If `SKILL.md` links to `references/api.md` and that file is missing, misspelled in a different case (works on macOS, breaks on Linux), or lives outside the folder (`../shared/api.md`, breaks when only that skill is installed), the agent fails at run time with no build error. Metadata validators such as [`skills-ref`](https://github.com/agentskills/agentskills) check frontmatter but not the files a skill refers to; SkillPath Guard checks the files and covers only the basics of the frontmatter, so use both. See the [measured comparison](docs/COMPARISON.md).
+A skill is a folder. If `SKILL.md` links to `references/api.md` and that file is missing, misspelled in a different case (works on macOS, breaks on Linux), or lives outside the folder (`../shared/api.md`, breaks when only that skill is installed; reported as a warning), the agent fails at run time with no build error. Metadata validators such as [`skills-ref`](https://github.com/agentskills/agentskills) check frontmatter but not the files a skill refers to; SkillPath Guard checks the files and covers only the basics of the frontmatter, so use both. See the [measured comparison](docs/COMPARISON.md).
 
 ## Quick start
 
 Requires Node.js 20 or newer. Nothing is installed globally:
 
 ```sh
-npx --yes skillpath-guard@0.3.3 scan path/to/your/skills
+npx --yes skillpath-guard@0.4.0 scan path/to/your/skills
 ```
 
 Exit code **0** means no blocking findings, **1** means errors were found, **2** means a usage or filesystem problem. Try it on a broken example (clone this repository first, or make a folder with a `SKILL.md` that links to a missing file):
 
 ```sh
-git clone --depth 1 --branch v0.3.3 https://github.com/ClarrieO5/skillpath-guard.git
+git clone --depth 1 --branch v0.4.0 https://github.com/ClarrieO5/skillpath-guard.git
 cd skillpath-guard
 node src/cli.mjs scan examples/valid     # exit 0
 node src/cli.mjs scan examples/broken    # exit 1
@@ -34,7 +34,7 @@ SkillPath Guard | 1 skills | 1 errors | 0 warnings
 ERROR MISSING_REFERENCE demo-skill/SKILL.md:9 Referenced file does not exist: references/not-there.md
 ```
 
-Each finding is `SEVERITY RULE file:line message`. Fix the link or add the file. Other ways to install: `npm install --save-dev skillpath-guard` then `npx skillpath-guard scan skills`; or straight from the tag, `npx --yes github:ClarrieO5/skillpath-guard#v0.3.3 scan path/to/your/skills`. Point it at one skill folder or at a parent folder with many skills.
+Each finding is `SEVERITY RULE file:line message`. Fix the link or add the file. Other ways to install: `npm install --save-dev skillpath-guard` then `npx skillpath-guard scan skills`; or straight from the tag, `npx --yes github:ClarrieO5/skillpath-guard#v0.4.0 scan path/to/your/skills`. Point it at one skill folder or at a parent folder with many skills.
 
 ## Use in GitHub Actions
 
@@ -48,7 +48,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: ClarrieO5/skillpath-guard@v0.3.3
+      - uses: ClarrieO5/skillpath-guard@v0.4.0
         with:
           path: skills            # folder containing your SKILL.md files
           # baseline: baseline.json   # optional: fail only on NEW findings
@@ -62,24 +62,24 @@ Findings appear as annotations on the pull request, and a full Markdown report i
 | `baseline` | | A previous JSON report; only new findings fail |
 | `strict` | `false` | Treat warnings as failures |
 | `exclude` | | Paths to skip, one per line (mirrored or vendored skill trees) |
-| `allow-shared` | `false` | Treat links to files elsewhere in the repository as warnings, not errors (see below) |
+| `allow-shared` | `true` | Links to files elsewhere in the repository are warnings; `false` makes them errors (see below) |
 | `cwd-hints` | `false` | Also report the experimental `AMBIGUOUS_CWD` hint |
 | `summary` | `true` | Write the report to the job summary |
 
 Boolean inputs accept `true` or `false` in any letter case; any other value fails the step with a clear message (from v0.3.3; v0.3.2 silently ignores them). `exclude`, `allow-shared`, `cwd-hints` and `summary` need v0.3.0 or later.
 
-If your repository is installed as one bundle (a plugin or a whole-repo install) and skills deliberately link to shared files such as `../shared/style.md`, set `allow-shared: 'true'`: those links become `SHARED_REFERENCE` warnings instead of `PATH_ESCAPE` errors. Links whose target is missing, or outside the repository, stay errors.
+Many repositories are installed as one bundle, and their skills deliberately link to shared files such as `../shared/style.md`. Those links are `SHARED_REFERENCE` warnings. If people install your skills one at a time, set `allow-shared: 'false'` to make them `PATH_ESCAPE` errors. Links whose target is missing, or outside the repository, are always errors. (Before v0.4.0 the default was `false`.)
 
-Without the action: `git clone --depth 1 --branch v0.3.3 https://github.com/ClarrieO5/skillpath-guard.git "$RUNNER_TEMP/spg"` then `node "$RUNNER_TEMP/spg/src/cli.mjs" scan skills --github-annotations`.
+Without the action: `git clone --depth 1 --branch v0.4.0 https://github.com/ClarrieO5/skillpath-guard.git "$RUNNER_TEMP/spg"` then `node "$RUNNER_TEMP/spg/src/cli.mjs" scan skills --github-annotations`.
 
 ## Reading the results
 
 | Rule | Severity | Meaning and next action |
 |---|---|---|
-| `MISSING_REFERENCE` | Error | A linked or `references/`/`scripts/`/`assets/` path does not exist. Add the file or fix the link |
+| `MISSING_REFERENCE` | Error for a link, warning for a bare path | A linked file, or a `references/`/`scripts/`/`assets/` path mentioned in the text, does not exist. Add the file or fix the path |
 | `CASE_MISMATCH` | Error | The file exists with different capitalisation. Match the exact spelling |
-| `PATH_ESCAPE`, `SYMLINK_ESCAPE` | Error | The link leaves the skill folder. Bundle the file inside the skill, or use `--allow-shared` if the repository is installed as one bundle |
-| `SHARED_REFERENCE` | Warning | Only with `--allow-shared`: works when the whole repository is installed, not when this skill is installed alone |
+| `PATH_ESCAPE`, `SYMLINK_ESCAPE` | Error | The link leaves the skill folder and its target is missing or outside the repository. With `--no-allow-shared`, any link that leaves the folder. Bundle the file inside the skill |
+| `SHARED_REFERENCE` | Warning | The link leaves the skill folder but the file is in the repository: works when the whole repository is installed, not when this skill is installed alone |
 | `SYMLINK_BROKEN` | Error | A `SKILL.md` or skill folder is a symlink to something that does not exist |
 | `ABSOLUTE_REFERENCE` | Error | A machine-specific path such as `/home/me/x.md` or `C:\Users\me\x.md` |
 | `FRONTMATTER_MISSING`, `NAME_MISSING`, `NAME_INVALID`, `DESCRIPTION_INVALID`, `COMPATIBILITY_INVALID` | Error | Required metadata is missing or breaks the specification (the message names the actual value and which check failed) |
@@ -88,14 +88,14 @@ Without the action: `git clone --depth 1 --branch v0.3.3 https://github.com/Clar
 | `CASE_COLLISION`, `BODY_EMPTY` | Warning | Files differing only by case; a skill with no instructions |
 | `AMBIGUOUS_CWD` | Warning | Only with `--cwd-hints`. Experimental; it does not prove a runtime failure |
 
-**Errors** are static packaging problems and make the command exit 1. **Warnings** need a human decision and fail only with `--strict`. A finding can be a **false positive**: the path may be an illustration, a file the skill tells the agent to create, or a placeholder. On 25 public repositories, 54 of 63 `MISSING_REFERENCE` findings were of that kind ([details](docs/REAL_WORLD_VALIDATION.md)), so read a finding before "fixing" it, and silence intentional ones (below).
+**Errors** are static packaging problems and make the command exit 1. **Warnings** need a human decision and fail only with `--strict`. A finding can be a **false positive**: the path may be an illustration, a file the skill tells the agent to create, or a placeholder. On 25 public repositories, 50 of 56 missing bare paths were of that kind ([details](docs/REAL_WORLD_VALIDATION.md)), which is why they are warnings. The other 6 were real, so read them, and silence intentional ones (below).
 
 ## CLI
 
 ```text
 node src/cli.mjs scan <directory> [--format text|json|md] [--out filename]
     [--baseline report.json] [--fail-on-new] [--strict] [--github-annotations]
-    [--allow-shared] [--cwd-hints] [--markdown-summary file]
+    [--no-allow-shared] [--cwd-hints] [--markdown-summary file]
 node src/cli.mjs --help
 node src/cli.mjs --version
 ```
@@ -109,7 +109,7 @@ node src/cli.mjs --version
 | `--fail-on-new` | With a baseline, fail only on new errors; add `--strict` for new warnings |
 | `--strict` | Treat warnings as failures |
 | `--github-annotations` | Emit escaped Actions diagnostics to **stderr**, keeping JSON stdout valid |
-| `--allow-shared` | Links that leave the skill folder but exist in the scanned repository become `SHARED_REFERENCE` warnings |
+| `--no-allow-shared` | Links that leave the skill folder but exist in the scanned repository are `PATH_ESCAPE` errors, not `SHARED_REFERENCE` warnings. `--allow-shared` is still accepted and is the default |
 | `--cwd-hints` | Also report experimental `AMBIGUOUS_CWD` hints (off by default) |
 | `--markdown-summary` | Append a Markdown report to a file, for example `"$GITHUB_STEP_SUMMARY"` |
 
@@ -158,8 +158,8 @@ Supported: any folder tree with `SKILL.md` files (one skill or hundreds), Linux/
 
 ## Project maintenance notes
 
-[Project status](docs/STATUS.md) · [Real-world validation](docs/REAL_WORLD_VALIDATION.md) · [Comparison with other validators](docs/COMPARISON.md) · [Marketplace readiness](docs/MARKETPLACE_READINESS.md) · [Validation evidence](docs/VALIDATION.md) · [Changelog](docs/CHANGELOG.md) · [Release procedure](docs/RELEASE.md) · [Architecture](docs/ARCHITECTURE.md) · [Earlier research](docs/CORPUS_VALIDATION.md)
+[Real-world validation](docs/REAL_WORLD_VALIDATION.md) · [Comparison with other validators](docs/COMPARISON.md) · [Validation evidence](docs/VALIDATION.md) · [Changelog](docs/CHANGELOG.md) · [Release procedure](docs/RELEASE.md) · [Architecture](docs/ARCHITECTURE.md) · [Earlier research](docs/CORPUS_VALIDATION.md)
 
 Existing tools overlap substantially: `skills-ref` validates metadata; `agent-ecosystem/skill-validator` and `vat audit` provide broader structure and content checks. This project does not claim unique coverage or superior accuracy.
 
-Code and documentation were developed with substantial AI assistance (Codex, then Claude Code); automated validation is recorded separately from human review and independent adoption. No affiliation, external adoption, or programme eligibility is claimed.
+Code and documentation were developed with substantial AI assistance (Codex, then Claude Code); automated validation is recorded separately from human review and independent adoption. No affiliation is claimed.

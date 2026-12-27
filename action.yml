@@ -17,8 +17,8 @@ inputs:
     description: Paths to skip, relative to `path`, one per line (for example mirrored or vendored skill trees).
     default: ''
   allow-shared:
-    description: Report links that leave a skill folder but exist in the repository as SHARED_REFERENCE warnings instead of PATH_ESCAPE errors ("true" or "false"). Use when the repository is installed as one bundle.
-    default: 'false'
+    description: Report links that leave a skill folder but exist in the repository as SHARED_REFERENCE warnings instead of PATH_ESCAPE errors ("true" or "false"). Set "false" when each skill is installed on its own.
+    default: 'true'
   cwd-hints:
     description: Also report AMBIGUOUS_CWD hints ("true" or "false").
     default: 'false'
@@ -50,7 +50,7 @@ runs:
         args=(scan "$SPG_PATH" --github-annotations)
         if [ -n "$SPG_BASELINE" ]; then args+=(--baseline "$SPG_BASELINE" --fail-on-new); fi
         if flag strict "$SPG_STRICT"; then args+=(--strict); fi
-        if flag allow-shared "$SPG_ALLOW_SHARED"; then args+=(--allow-shared); fi
+        if ! flag allow-shared "${SPG_ALLOW_SHARED:-true}"; then args+=(--no-allow-shared); fi
         if flag cwd-hints "$SPG_CWD_HINTS"; then args+=(--cwd-hints); fi
         if flag summary "$SPG_SUMMARY" && [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then args+=(--markdown-summary "$GITHUB_STEP_SUMMARY"); fi
         while IFS= read -r p; do
