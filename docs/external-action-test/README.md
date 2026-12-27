@@ -14,7 +14,7 @@ Purpose: run the Action from a **separate repository**, as a real user would (ne
 |---|---|
 | `valid-passes` | valid skill: Action succeeds |
 | `broken-fails` | broken link: Action step fails, annotation `MISSING_REFERENCE references/missing.md` on `broken/broken-skill/SKILL.md` line 8 |
-| `shared-default-fails-allow-shared-passes` | `../../shared/common.md`: `PATH_ESCAPE` error by default, `SHARED_REFERENCE` warning with `allow-shared: 'true'` |
+| `shared-default-passes-allow-shared-false-fails` (v0.4.0 defaults) | `../../shared/common.md`: `SHARED_REFERENCE` warning by default, `PATH_ESCAPE` error with `allow-shared: 'false'` |
 | `exclude-works` | `vendored/` fails alone; passes when excluded (blank-padded line is trimmed) |
 | `summary-on`, `summary-off` | Action outcome is `failure` in both. Content cannot be asserted (the runner deletes each step's summary file); compare the two jobs' Summary tab by eye: on shows the report, off shows none |
 

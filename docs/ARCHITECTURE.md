@@ -9,4 +9,4 @@
 
 Flow: discover → parse → extract → resolve → inspect → diagnose → compare → render.
 
-Finding fields: `rule`, `severity`, `file` (relative to scan root), `line` (1-based), `message`, `target`, `skill`. JSON also contains `tool`, `version`, `root`, `summary`, `skills`, and `limitations`. This experimental schema may change; regenerate reviewed baselines when upgrading.
+Finding fields: `rule`, `severity`, `file` (relative to scan root), `line` (1-based), `message`, `target`, `skill`. JSON also contains `tool`, `version`, `root`, `summary`, `skills`, and `limitations`. This schema may change before 1.0; regenerate reviewed baselines when upgrading.

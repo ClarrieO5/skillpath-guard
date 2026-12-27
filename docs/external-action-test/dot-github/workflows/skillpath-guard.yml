@@ -20,19 +20,18 @@ jobs:
         uses: ClarrieO5/skillpath-guard@main
         with: { path: broken }
       - run: test "${{ steps.scan.outcome }}" = "failure"
-  shared-default-fails-allow-shared-passes:
+  shared-default-passes-allow-shared-false-fails:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - id: off
         continue-on-error: true
         uses: ClarrieO5/skillpath-guard@main
-        with: { path: . , exclude: "broken\nvendored" }
+        with: { path: . , exclude: "broken\nvendored", allow-shared: 'false' }
       - run: test "${{ steps.off.outcome }}" = "failure"
       - uses: ClarrieO5/skillpath-guard@main
         with:
           path: .
-          allow-shared: 'true'
           exclude: |
             broken
             vendored

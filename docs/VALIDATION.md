@@ -20,7 +20,7 @@ Date: 9 November 2026. Local environment: Linux, Node v24.22.1.
   - `main` at f1802cd: [run 42715961477](https://github.com/ClarrieO5/skillpath-guard/actions/runs/42715961477)
   - tag `v0.2.1`: [run 42716651940](https://github.com/ClarrieO5/skillpath-guard/actions/runs/42716651940)
 - Release check against the published tag (`uses: ClarrieO5/skillpath-guard@v0.2.1`; valid passes, broken fails, CLI prints 0.2.1): [run 42716652601](https://github.com/ClarrieO5/skillpath-guard/actions/runs/42716652601).
-- Public corpus: 33 repositories (3,375 skills); see `docs/CONTRIBUTION_RESEARCH_2026-11.md`.
+- Public corpus: 33 repositories (3,375 skills).
 - Still not done: a run from a separate consumer repository, independent users, human code review.
 
 ## v0.2.2 (2026-11-10)
@@ -70,7 +70,7 @@ Date: 9 November 2026. Local environment: Linux, Node v24.22.1.
 - Annotation fix confirmed on the hosted run: the run page's annotations show `Referenced file does not exist: references/missing.md` with a plain colon; no `%3A` or `%2C` appears (read from the page converted to Markdown, not raw HTML).
 - Job-summary **content** is still not verified (the summary panel does not load for an outside reader). Look at the `summary-on` / `summary-off` job pages while signed in.
 - npm audit (no publish): name and four near variants unclaimed; tarball 8 files / 19 kB; clean install of the tarball in an empty project works (`--version` 0.3.0, valid exit 0, broken exit 1, `npm audit` 0 vulnerabilities); `npm publish --dry-run` OK once `private` is removed. Not verifiable: npm account, 2FA, publish rights.
-- Marketplace: name uniqueness and Developer Agreement not verifiable from the session; see `docs/MARKETPLACE.md`.
+- Marketplace: name uniqueness and Developer Agreement not verifiable from the session.
 
 The sections above and below this one describe v0.1.0 (9 November) and are kept as history.
 

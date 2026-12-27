@@ -37,4 +37,4 @@ This is the first release with the GitHub Action:
 - Not on npm; use the Action or a checkout. Frontmatter parsing is a YAML subset.
 - Heuristic detection: illustrative example paths in guides, and paths into the user's own project, can still be reported (see the README "Scope and limitations").
 - `AMBIGUOUS_CWD` is unvalidated against real agent runtimes beyond one Claude Code trial.
-- No independent human review and no confirmed external users yet (see `docs/IMPACT_LOG.md`).
+- No independent human review and no confirmed external users yet.

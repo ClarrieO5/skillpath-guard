@@ -1,4 +1,34 @@
-# Real-world validation, 2026-11-10 (published v0.3.2)
+# Real-world validation
+
+## v0.4.0 defaults, 2026-12-27
+
+The same 25 repositories at the same commits as the table below, scanned with the code before and after the 0.4.0 change of defaults (Node on macOS, default settings).
+
+| | Before (`main` at 461fe3c) | v0.4.0 |
+|---|---:|---:|
+| Skills | 1,797 | 1,797 |
+| Errors | 406 | 56 |
+| Warnings | 0 | 350 |
+| Repositories that fail (exit 1) | 17 | 8 |
+
+No finding was lost or added: 294 `PATH_ESCAPE` errors became `SHARED_REFERENCE` warnings, and 56 `MISSING_REFERENCE` errors for bare paths became warnings.
+
+The 56 remaining errors, read by one reviewer (an AI session):
+
+| Rule | Count | Reading |
+|---|---:|---|
+| `NAME_INVALID` | 24 | Break the written specification (classified below) |
+| `PATH_ESCAPE` | 10 | The target path does not exist in the repository, for example `../performance/SKILL.md` where no such folder exists |
+| `SYMLINK_BROKEN` | 10 | Genuine in the checkout |
+| `MISSING_REFERENCE` (links) | 7 | 3 genuine; 4 are guides that microsoft `wiki-onboarding` generates for the user (false positives) |
+| `CASE_MISMATCH` | 3 | Genuine |
+| `DESCRIPTION_INVALID` | 2 | Break the written specification |
+
+**Trade-off:** 6 of the 56 bare-path warnings are genuine missing files (awesome-copilot `gdpr-compliant` 1, wshobson `ml-pipeline-workflow` 4 and `grounded-vault` 1). They no longer fail a scan unless `--strict` is set.
+
+The one-error difference from the 407 below is `blader/humanizer`: its `NAME_INVALID` came from the checkout folder name, and this run used a folder named after the repository.
+
+## v0.3.2, 2026-11-10
 
 **What this is.** `skillpath-guard@0.3.2`, installed from the npm registry into an empty directory, run with default settings on fresh `git clone --depth 1` checkouts of 25 public repositories that contain Agent Skills. Commit SHAs are exact. Nothing here was sent to any maintainer.
 
@@ -39,7 +69,7 @@ Totals: 25 repositories, 1,797 `SKILL.md` files, 407 findings (all errors, 0 war
 ## Classification of findings
 
 ### PATH_ESCAPE (304, in 11 repositories): real portability limit, mostly intentional
-A link such as `../shared/x.md` leaves the skill folder. It works when the whole repository (plugin/bundle) is installed and breaks when one skill is installed alone. With `--allow-shared`, errors fall by 294 (407 to 113): in 294 of the 304 cases the target exists elsewhere in the repository. These were **not** re-read one by one in this round; earlier rounds (CORPUS_VALIDATION.md, ADOPTION_AUDIT) did read samples. Verdict: not bugs in the tool, and not necessarily bugs in the repository; the right default is debatable, so it stays an error unless `--allow-shared` is set. The 10 remaining escapes point at files that do not exist in the repository (not individually inspected).
+A link such as `../shared/x.md` leaves the skill folder. It works when the whole repository (plugin/bundle) is installed and breaks when one skill is installed alone. With `--allow-shared`, errors fall by 294 (407 to 113): in 294 of the 304 cases the target exists elsewhere in the repository. These were **not** re-read one by one in this round; earlier rounds (CORPUS_VALIDATION.md, ADOPTION_AUDIT) did read samples. Verdict: not bugs in the tool, and not necessarily bugs in the repository; the right default is debatable, so it stayed an error unless `--allow-shared` was set (a warning by default since v0.4.0). The 10 remaining escapes point at files that do not exist in the repository (not individually inspected).
 
 ### NAME_INVALID (25) and DESCRIPTION_INVALID (2), spec violations, confirmed by skills-ref
 The specification requires `name` to equal the parent directory name. Examples read at the source: `vercel-labs/agent-skills` `skills/composition-patterns` declares `name: vercel-composition-patterns` (4 skills, same pattern); `firebase/agent-skills` `firebase-data-connect-basics` declares `firebase-data-connect`; `github/awesome-copilot` has 15 `qdrant-*` skills whose names are prefixed with the parent folder (`qdrant-monitoring-setup` in `setup/`); `anthropics/skills` `template/` declares `template-skill`; `tech-leads-club/agent-skills` uses `(category)/` grouping folders and names that differ from the folder (3). `anthropics/skills` `claude-api` description is 1,068 characters (limit 1,024); `neondatabase/agent-skills` has an eval skill with no `description`. These are genuine against the written spec. Whether they are *intentional* conventions is for each maintainer: runtimes that ignore the match rule load them fine. `blader/humanizer` is a scan-root artefact (the repository is cloned into a folder whose name differs from the skill name); the message says so.
@@ -57,7 +87,7 @@ The specification requires `name` to equal the parent directory name. Examples r
 | Plugin-level resource (exists one level above the skill) | 4 | `trailofbits/skills` `rust-review` and `testing-handbook-generator` use `scripts/*.py` that live at the plugin root (verified to exist) |
 | Placeholder / optional / negative example | 7 | `references/filename.md`, "if `references/firm-standards.md` is present", `./scripts/deploy.sh` as an example of what *not* to include (getsentry), user-supplied `./scripts/train.py` in a code sample (huggingface), directory convention `scripts/azd` |
 
-The classes sum to 63 (9+33+10+4+7). Single reviewer; the `hatch-pet` run-time claim was checked only by grepping the skill text. The classes match the known false-positive classes in CORPUS_VALIDATION.md: they need semantic judgement, so the tool keeps them as errors and offers `<!-- skillpath-guard-ignore -->`. **No new scanner defect (wrong parse of a link) was found in the MISSING_REFERENCE set this round.**
+The classes sum to 63 (9+33+10+4+7). Single reviewer; the `hatch-pet` run-time claim was checked only by grepping the skill text. The classes match the known false-positive classes in CORPUS_VALIDATION.md: they need semantic judgement, so v0.3.2 kept them as errors (v0.4.0 warns for bare paths) and offers `<!-- skillpath-guard-ignore -->`. **No new scanner defect (wrong parse of a link) was found in the MISSING_REFERENCE set this round.**
 
 ### CASE_MISMATCH (3): genuine
 `github/awesome-copilot` `gdpr-compliant` links `references/security.md`; the file is `references/Security.md`. Works on macOS/Windows, broken on Linux. A true positive that skills-ref cannot see (it does not check references).
